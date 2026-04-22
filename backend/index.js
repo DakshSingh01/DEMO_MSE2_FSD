@@ -1,13 +1,13 @@
-const cors = require("cors");
-
-app.use(cors());
 const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const cors = require("cors");
 require("dotenv").config();
 
-const app = express();
+const app = express(); // ✅ FIRST create app
+
+app.use(cors());       // ✅ THEN use cors
 app.use(express.json());
 
 /* ---------------- MongoDB Connection ---------------- */
@@ -20,25 +20,10 @@ mongoose
 /* ---------------- Student Schema ---------------- */
 
 const studentSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-  },
-
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-
-  password: {
-    type: String,
-    required: true,
-  },
-
-  course: {
-    type: String,
-  },
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+  course: { type: String },
 });
 
 const Student = mongoose.model("Student", studentSchema);
@@ -46,7 +31,7 @@ const Student = mongoose.model("Student", studentSchema);
 /* ---------------- Middleware (Auth) ---------------- */
 
 const authMiddleware = (req, res, next) => {
-  const token = req.header("Authorization");
+  const token = req.header("Authorization")?.replace("Bearer ", "");
 
   if (!token) {
     return res.status(401).json({ error: "Access denied" });
@@ -61,7 +46,12 @@ const authMiddleware = (req, res, next) => {
   }
 };
 
-/* ---------------- API Routes ---------------- */
+/* ---------------- Routes ---------------- */
+
+/* Test route (important for Render) */
+app.get("/", (req, res) => {
+  res.send("API Running 🚀");
+});
 
 /* Register */
 app.post("/api/register", async (req, res, next) => {
@@ -83,6 +73,7 @@ app.post("/api/register", async (req, res, next) => {
     });
 
     await student.save();
+
     res.status(201).json({ message: "Student registered successfully" });
 
   } catch (err) {
@@ -118,7 +109,7 @@ app.post("/api/login", async (req, res, next) => {
   }
 });
 
-/* Get Dashboard (Protected) */
+/* Dashboard */
 app.get("/api/dashboard", authMiddleware, async (req, res, next) => {
   try {
     const student = await Student.findById(req.student.id).select("-password");
